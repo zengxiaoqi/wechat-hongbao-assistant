@@ -6,7 +6,15 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -18,6 +26,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -28,7 +37,9 @@ import android.widget.TextView;
  * 设置页：原生控件，零第三方 UI 库。
  * UI 按 app-craft-pro-design（光场/二八配色/同心圆角/物理反馈）与
  * ui-ux-pro-max（触控≥44dp、对比度≥4.5:1、层级、按压反馈）美化：
- * 暖奶油底 + 红包红渐变头卡（全屏唯一彩色块，二八法则），其余白卡分组；
+ * 苹果毛玻璃：固定柔光光场（红/金/桃粉低饱和光晕，低分辨率预渲染后放大插值
+ * 近似重模糊）垫底，卡片为半透明玻璃（顶边白色镜面高光棱 + 发丝边 + 暖色柔影），
+ * 滚动时卡片滑过光晕透出颜色变化；头卡为红色玻璃（二八法则唯一彩色块）。
  * 外卡圆角 24dp、内嵌元素 24-16=8~16dp 同心圆角；按钮 ripple 按压反馈；
  * 计数等宽大数字。深色模式跟随系统 uiMode 换暖深色配色。
  * 只改呈现层：逻辑、SharedPreferences 键名与默认值不变。
@@ -57,48 +68,54 @@ public class MainActivity extends Activity {
         dark = (getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         if (dark) {
-            cBg = Color.rgb(29, 23, 18);        // 暖深棕底，不刺眼
-            cCard = Color.rgb(42, 33, 26);
-            cInk = Color.rgb(245, 234, 217);
-            cMuted = Color.rgb(196, 174, 150);
-            cHairline = Color.rgb(64, 51, 40);
-            cInset = Color.rgb(35, 27, 21);
+            cBg = Color.rgb(23, 16, 11);        // 暖深棕光场底
+            cCard = Color.argb(150, 56, 42, 30); // 深色玻璃
+            cInk = Color.rgb(248, 238, 222);
+            cMuted = Color.rgb(205, 184, 158);
+            cHairline = Color.argb(70, 255, 230, 200);
+            cInset = Color.argb(110, 30, 22, 16);
         } else {
-            cBg = Color.rgb(255, 246, 236);     // 暖奶油底 #FFF6EC
-            cCard = Color.WHITE;
+            cBg = Color.rgb(255, 244, 230);     // 暖奶油光场底
+            cCard = Color.argb(158, 255, 255, 255); // 毛玻璃白 ~62%
             cInk = Color.rgb(43, 33, 24);
-            cMuted = Color.rgb(122, 106, 92);
-            cHairline = Color.rgb(240, 226, 208);
-            cInset = Color.rgb(253, 243, 229);
+            cMuted = Color.rgb(110, 92, 76);
+            cHairline = Color.argb(90, 255, 255, 255);
+            cInset = Color.argb(120, 255, 250, 240);
         }
 
         Window window = getWindow();
-        window.setStatusBarColor(cBg);
-        if (!dark) {
-            window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-        }
+        window.setStatusBarColor(Color.TRANSPARENT);
+        int uiFlags = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
+        if (!dark) uiFlags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        window.getDecorView().setSystemUiVisibility(uiFlags);
 
         final SharedPreferences prefs = Prefs.get(this);
 
+        // 光场固定垫底，滚动层透明：玻璃卡滑过光晕时透色随之变化
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(cBg);
+        frame.addView(new LightFieldView(), new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(cBg);
+        scroll.setBackgroundColor(Color.TRANSPARENT);
         scroll.setFillViewport(true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(16), dp(16), dp(28));
+        root.setPadding(dp(16), dp(44), dp(16), dp(28)); // 顶部让出状态栏
         scroll.addView(root);
+        frame.addView(scroll, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         // ============ 头卡：红包红渐变（全屏唯一彩色块） ============
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setPadding(dp(20), dp(22), dp(20), dp(18));
-        GradientDrawable headerBg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{RED, RED_DEEP});
-        headerBg.setCornerRadius(dp(24));
-        headerBg.setStroke(dp(1), Color.argb(90, 255, 255, 255)); // 顶边镜面高光近似
-        header.setBackground(headerBg);
-        header.setElevation(dp(6));
+        header.setBackground(new GlassDrawable(dp(24),
+                Color.argb(222, 238, 84, 76), Color.argb(228, 178, 34, 34),
+                Color.argb(200, 255, 255, 255)));
+        header.setElevation(dp(8));
+        warmShadow(header);
         header.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override
             public void getOutline(View view, android.graphics.Outline outline) {
@@ -132,11 +149,9 @@ public class MainActivity extends Activity {
         masterRow.setOrientation(LinearLayout.HORIZONTAL);
         masterRow.setGravity(Gravity.CENTER_VERTICAL);
         masterRow.setPadding(dp(16), dp(6), dp(10), dp(6));
-        GradientDrawable masterBg = new GradientDrawable();
-        masterBg.setColor(Color.argb(38, 255, 255, 255));
-        masterBg.setCornerRadius(dp(16));
-        masterBg.setStroke(dp(1), Color.argb(70, 255, 255, 255));
-        masterRow.setBackground(masterBg);
+        masterRow.setBackground(new GlassDrawable(dp(16),
+                Color.argb(64, 255, 255, 255), Color.argb(34, 255, 255, 255),
+                Color.argb(150, 255, 255, 255)));
         LinearLayout.LayoutParams masterLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         masterLp.topMargin = dp(16);
@@ -329,11 +344,9 @@ public class MainActivity extends Activity {
         diagView.setTypeface(Typeface.MONOSPACE);
         diagView.setLineSpacing(0, 1.35f);
         diagView.setPadding(dp(14), dp(12), dp(14), dp(12));
-        GradientDrawable diagBg = new GradientDrawable();
-        diagBg.setColor(cInset);
-        diagBg.setCornerRadius(dp(16)); // 外卡 24 - 内边距 16 → 同心 8~16
-        diagBg.setStroke(dp(1), cHairline);
-        diagView.setBackground(diagBg);
+        diagView.setBackground(new GlassDrawable(dp(16),
+                cInset, Color.argb(dark ? 70 : 80, 255, 246, 232),
+                dark ? Color.argb(60, 255, 230, 200) : Color.argb(170, 255, 255, 255)));
         LinearLayout.LayoutParams diagLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         diagLp.topMargin = dp(6);
@@ -350,11 +363,12 @@ public class MainActivity extends Activity {
         LinearLayout riskCard = new LinearLayout(this);
         riskCard.setOrientation(LinearLayout.VERTICAL);
         riskCard.setPadding(dp(18), dp(14), dp(18), dp(14));
-        GradientDrawable riskBg = new GradientDrawable();
-        riskBg.setColor(dark ? Color.rgb(58, 32, 28) : Color.rgb(253, 236, 232));
-        riskBg.setCornerRadius(dp(24));
-        riskBg.setStroke(dp(1), dark ? Color.rgb(96, 52, 44) : Color.rgb(246, 205, 196));
-        riskCard.setBackground(riskBg);
+        riskCard.setBackground(new GlassDrawable(dp(24),
+                dark ? Color.argb(150, 84, 40, 34) : Color.argb(150, 255, 228, 220),
+                dark ? Color.argb(130, 62, 30, 26) : Color.argb(125, 255, 240, 234),
+                dark ? Color.argb(80, 255, 190, 170) : Color.argb(190, 255, 255, 255)));
+        riskCard.setElevation(dp(4));
+        warmShadow(riskCard);
         LinearLayout.LayoutParams riskLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         riskLp.topMargin = dp(14);
@@ -367,7 +381,7 @@ public class MainActivity extends Activity {
         riskCard.addView(risk);
         root.addView(riskCard, riskLp);
 
-        setContentView(scroll);
+        setContentView(frame);
     }
 
     @Override
@@ -515,17 +529,17 @@ public class MainActivity extends Activity {
         return tv;
     }
 
-    /** 白色圆角分组卡：24dp 圆角 + 发丝描边 + 柔影（暖色底上近似彩色焦散）。 */
+    /** 毛玻璃分组卡：半透明渐变 + 顶边镜面高光棱 + 发丝边 + 暖色焦散柔影。 */
     private LinearLayout card() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(16), dp(18), dp(16));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(cCard);
-        bg.setCornerRadius(dp(24));
-        bg.setStroke(dp(1), cHairline);
-        card.setBackground(bg);
-        card.setElevation(dp(2));
+        card.setBackground(new GlassDrawable(dp(24),
+                dark ? Color.argb(168, 64, 48, 34) : Color.argb(172, 255, 255, 255),
+                dark ? Color.argb(132, 44, 33, 24) : Color.argb(128, 255, 252, 246),
+                dark ? Color.argb(90, 255, 230, 200) : Color.argb(215, 255, 255, 255)));
+        card.setElevation(dp(5));
+        warmShadow(card);
         card.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override
             public void getOutline(View view, android.graphics.Outline outline) {
@@ -561,7 +575,7 @@ public class MainActivity extends Activity {
 
     private View divider() {
         View v = new View(this);
-        v.setBackgroundColor(cHairline);
+        v.setBackgroundColor(dark ? Color.argb(60, 255, 230, 200) : Color.argb(110, 214, 192, 168));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2));
         lp.topMargin = dp(2);
@@ -582,17 +596,17 @@ public class MainActivity extends Activity {
 
     private void setPill(TextView tv, String s, boolean on) {
         tv.setText(s);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(999));
         if (on) {
-            bg.setColor(CREAM_GOLD);
+            tv.setBackground(new GlassDrawable(dp(999),
+                    Color.argb(235, 246, 220, 168), Color.argb(225, 240, 210, 154),
+                    Color.argb(220, 255, 255, 255)));
             tv.setTextColor(Color.rgb(122, 72, 10));
         } else {
-            bg.setColor(Color.argb(46, 255, 255, 255));
-            bg.setStroke(dp(1), Color.argb(90, 255, 255, 255));
+            tv.setBackground(new GlassDrawable(dp(999),
+                    Color.argb(70, 255, 255, 255), Color.argb(40, 255, 255, 255),
+                    Color.argb(160, 255, 255, 255)));
             tv.setTextColor(Color.WHITE);
         }
-        tv.setBackground(bg);
     }
 
     private TextView bigNumber(String s) {
@@ -618,17 +632,14 @@ public class MainActivity extends Activity {
         return block;
     }
 
-    /** 圆角按钮底 + ripple 按压反馈（物理手感），热区 ≥52dp。 */
-    private Drawable buttonBg(int fill, int stroke) {
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(fill);
-        shape.setCornerRadius(dp(16)); // 外卡 24 - 内边距 ≈ 同心
-        if (stroke != 0) shape.setStroke(dp(1), stroke);
+    /** 玻璃按钮底 + ripple 按压反馈（物理手感），热区 ≥52dp。 */
+    private Drawable buttonBg(int top, int bottom, int highlight) {
+        Drawable shape = new GlassDrawable(dp(16), top, bottom, highlight);
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(Color.WHITE);
         mask.setCornerRadius(dp(16));
         return new RippleDrawable(
-                ColorStateList.valueOf(Color.argb(60, 230, 67, 64)), shape, mask);
+                ColorStateList.valueOf(Color.argb(70, 255, 255, 255)), shape, mask);
     }
 
     private Button baseButton(String s, View.OnClickListener listener) {
@@ -651,7 +662,8 @@ public class MainActivity extends Activity {
         Button b = baseButton(s, listener);
         b.setTextColor(Color.WHITE);
         b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        b.setBackground(buttonBg(RED, 0));
+        b.setBackground(buttonBg(Color.argb(232, 240, 92, 84),
+                Color.argb(235, 214, 48, 44), Color.argb(200, 255, 255, 255)));
         b.setElevation(dp(3));
         return b;
     }
@@ -659,8 +671,10 @@ public class MainActivity extends Activity {
     private Button secondaryButton(String s, View.OnClickListener listener) {
         Button b = baseButton(s, listener);
         b.setTextColor(dark ? Color.rgb(255, 196, 178) : RED_DEEP);
-        b.setBackground(buttonBg(dark ? cInset : Color.rgb(255, 243, 236),
-                dark ? cHairline : Color.rgb(246, 205, 196)));
+        b.setBackground(buttonBg(
+                dark ? Color.argb(140, 70, 52, 38) : Color.argb(150, 255, 255, 255),
+                dark ? Color.argb(110, 50, 38, 28) : Color.argb(115, 255, 244, 234),
+                dark ? Color.argb(80, 255, 230, 200) : Color.argb(200, 255, 255, 255)));
         return b;
     }
 
@@ -678,7 +692,9 @@ public class MainActivity extends Activity {
                 new int[]{android.R.attr.state_checked},
                 new int[]{-android.R.attr.state_checked}};
         s.setTrackTintList(new ColorStateList(states,
-                new int[]{onColor, dark ? Color.rgb(92, 76, 62) : Color.rgb(229, 217, 204)}));
+                new int[]{Color.argb(215, Color.red(onColor), Color.green(onColor),
+                        Color.blue(onColor)),
+                        dark ? Color.argb(140, 110, 90, 72) : Color.argb(150, 214, 196, 178)}));
         s.setThumbTintList(new ColorStateList(states,
                 new int[]{Color.WHITE, Color.WHITE}));
         return s;
@@ -710,11 +726,129 @@ public class MainActivity extends Activity {
     private SeekBar styledSeekBar() {
         SeekBar bar = new SeekBar(this);
         bar.setMinimumHeight(dp(44));
-        bar.setProgressTintList(ColorStateList.valueOf(RED));
+        bar.setProgressTintList(ColorStateList.valueOf(Color.argb(220, 230, 67, 64)));
         bar.setProgressBackgroundTintList(ColorStateList.valueOf(
-                dark ? Color.rgb(92, 76, 62) : Color.rgb(240, 226, 208)));
+                dark ? Color.argb(130, 110, 90, 72) : Color.argb(140, 226, 206, 184)));
         bar.setThumbTintList(ColorStateList.valueOf(GOLD));
         bar.setPadding(dp(6), dp(8), dp(6), dp(8));
         return bar;
+    }
+
+    /** 暖色焦散柔影（API 28+ 可给阴影染色，低版本忽略）。 */
+    private void warmShadow(View v) {
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            int tint = dark ? Color.argb(120, 120, 50, 30) : Color.argb(110, 230, 140, 100);
+            v.setOutlineAmbientShadowColor(tint);
+            v.setOutlineSpotShadowColor(tint);
+        }
+    }
+
+    /**
+     * 毛玻璃 Drawable：半透明纵向渐变（上亮下透）+ 描边渐变
+     * （顶/左白色镜面高光棱，向下渐隐为发丝边），近似苹果液态玻璃厚度。
+     */
+    private static class GlassDrawable extends Drawable {
+        private final float radius;
+        private final int topColor, bottomColor, highlightColor;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+
+        GlassDrawable(float radius, int topColor, int bottomColor, int highlightColor) {
+            this.radius = radius;
+            this.topColor = topColor;
+            this.bottomColor = bottomColor;
+            this.highlightColor = highlightColor;
+            stroke.setStyle(Paint.Style.STROKE);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            RectF r = new RectF(getBounds());
+            float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
+            path.reset();
+            path.addRoundRect(r, rad, rad, Path.Direction.CW);
+            fill.setShader(new LinearGradient(r.left, r.top, r.left, r.bottom,
+                    topColor, bottomColor, Shader.TileMode.CLAMP));
+            canvas.drawPath(path, fill);
+            // 高光棱：描边颜色自顶向下由纯白高光渐隐
+            float density = Math.max(1f, r.width() / 360f);
+            stroke.setStrokeWidth(Math.max(1.2f, density * 1.2f));
+            RectF inset = new RectF(r.left + stroke.getStrokeWidth() / 2f,
+                    r.top + stroke.getStrokeWidth() / 2f,
+                    r.right - stroke.getStrokeWidth() / 2f,
+                    r.bottom - stroke.getStrokeWidth() / 2f);
+            Path sp = new Path();
+            sp.addRoundRect(inset, rad, rad, Path.Direction.CW);
+            stroke.setShader(new LinearGradient(r.left, r.top, r.left, r.bottom,
+                    new int[]{highlightColor,
+                            Color.argb(Color.alpha(highlightColor) / 3,
+                                    Color.red(highlightColor), Color.green(highlightColor),
+                                    Color.blue(highlightColor)),
+                            Color.argb(24, 255, 255, 255)},
+                    new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawPath(sp, stroke);
+        }
+
+        @Override public void setAlpha(int alpha) { fill.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) {
+            fill.setColorFilter(cf);
+        }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
+    /**
+     * 柔光光场背景：小尺寸位图上画 4 团低饱和径向光晕（红/金/桃粉/蜜桃），
+     * 放大到全屏时双线性插值即近似重模糊——预渲染模糊，零每帧开销，
+     * 全 API 版本可用（无需 RenderEffect）；玻璃卡半透明透出光晕颜色。
+     */
+    private class LightFieldView extends View {
+        private Bitmap field;
+        private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+
+        LightFieldView() {
+            super(MainActivity.this);
+            field = renderField();
+        }
+
+        private Bitmap renderField() {
+            int w = 90, h = 160; // 低分辨率预渲染，放大插值 = 模糊
+            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bmp);
+            c.drawColor(cBg);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            // 光晕：中心坐标(比例) / 半径(比例) / 颜色
+            Object[][] blobs = dark
+                    ? new Object[][]{
+                        {0.12f, 0.06f, 0.75f, Color.argb(150, 150, 44, 36)},
+                        {0.95f, 0.28f, 0.65f, Color.argb(120, 150, 96, 32)},
+                        {0.05f, 0.62f, 0.70f, Color.argb(110, 128, 52, 66)},
+                        {0.85f, 0.95f, 0.80f, Color.argb(130, 140, 60, 30)}}
+                    : new Object[][]{
+                        {0.10f, 0.04f, 0.78f, Color.argb(140, 248, 150, 128)},
+                        {0.98f, 0.26f, 0.66f, Color.argb(135, 250, 205, 130)},
+                        {0.02f, 0.60f, 0.72f, Color.argb(120, 250, 178, 168)},
+                        {0.88f, 0.96f, 0.82f, Color.argb(130, 252, 196, 140)}};
+            for (Object[] b : blobs) {
+                float cx = (Float) b[0] * w, cy = (Float) b[1] * h;
+                float rad = (Float) b[2] * w;
+                int col = (Integer) b[3];
+                p.setShader(new RadialGradient(cx, cy, rad,
+                        new int[]{col, Color.argb(0, Color.red(col),
+                                Color.green(col), Color.blue(col))},
+                        new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+                c.drawCircle(cx, cy, rad, p);
+            }
+            return bmp;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (field != null) {
+                canvas.drawBitmap(field, null,
+                        new RectF(0, 0, getWidth(), getHeight()), paint);
+            }
+        }
     }
 }
