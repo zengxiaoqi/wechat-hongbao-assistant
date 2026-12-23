@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 旧版/普通 drawable 红包图标（与自适应图标同设计，纯矢量） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#E64340"
+        android:pathData="M14,4 h80 a10,10 0 0 1 10,10 v80 a10,10 0 0 1 -10,10 h-80 a10,10 0 0 1 -10,-10 v-80 a10,10 0 0 1 10,-10 z" />
+    <path
+        android:fillColor="#C93A36"
+        android:pathData="M4,14 a10,10 0 0 1 10,-10 h80 a10,10 0 0 1 10,10 v12 Q54,58 4,26 z" />
+    <path
+        android:strokeColor="#F0D29A"
+        android:strokeWidth="1.6"
+        android:fillColor="#00000000"
+        android:pathData="M4,26 Q54,58 104,26" />
+    <path
+        android:fillColor="#F0D29A"
+        android:pathData="M54,62 m-17,0 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0" />
+    <path
+        android:strokeColor="#D9A85C"
+        android:strokeWidth="1.2"
+        android:fillColor="#00000000"
+        android:pathData="M54,62 m-13.5,0 a13.5,13.5 0 1,0 27,0 a13.5,13.5 0 1,0 -27,0" />
+    <path
+        android:strokeColor="#6D4C2F"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M45.5,56.5 H62.5" />
+    <path
+        android:strokeColor="#6D4C2F"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M54,56.5 L47,69.5" />
+    <path
+        android:strokeColor="#6D4C2F"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M54,56.5 V70.5 M54,70.5 L58,67.5" />
+</vector>

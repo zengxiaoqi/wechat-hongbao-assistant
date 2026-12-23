@@ -1,16 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 红包图标前景：深红信封盖弧线 + 奶油金圆 + “开”字笔画（纯矢量） -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- 信封盖：顶部深红弧形盖 -->
     <path
-        android:fillColor="#C62828"
-        android:pathData="M30,22 h48 a6,6 0 0 1 6,6 v52 a6,6 0 0 1 -6,6 h-48 a6,6 0 0 1 -6,-6 v-52 a6,6 0 0 1 6,-6 z" />
+        android:fillColor="#C93A36"
+        android:pathData="M0,0 h108 v26 Q54,58 0,26 z" />
+    <!-- 信封盖下沿奶油金描边 -->
     <path
-        android:fillColor="#FFD54F"
-        android:pathData="M54,40 m-11,0 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0" />
+        android:strokeColor="#F0D29A"
+        android:strokeWidth="1.6"
+        android:fillColor="#00000000"
+        android:pathData="M0,26 Q54,58 108,26" />
+    <!-- 奶油金圆（居中偏下） -->
     <path
-        android:fillColor="#C62828"
-        android:pathData="M54,46 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+        android:fillColor="#F0D29A"
+        android:pathData="M54,62 m-17,0 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0" />
+    <!-- 圆内圈 -->
+    <path
+        android:strokeColor="#D9A85C"
+        android:strokeWidth="1.2"
+        android:fillColor="#00000000"
+        android:pathData="M54,62 m-13.5,0 a13.5,13.5 0 1,0 27,0 a13.5,13.5 0 1,0 -27,0" />
+    <!-- “开”字笔画 -->
+    <path
+        android:strokeColor="#6D4C2F"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M45.5,56.5 H62.5" />
+    <path
+        android:strokeColor="#6D4C2F"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M54,56.5 L47,69.5" />
+    <path
+        android:strokeColor="#6D4C2F"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M54,56.5 V70.5 M54,70.5 L58,67.5" />
 </vector>
