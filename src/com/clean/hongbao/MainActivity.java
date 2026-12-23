@@ -61,6 +61,10 @@ public class MainActivity extends Activity {
     private TextView countOpenedView;
     private TextView diagView;
     private TextView calibView;
+    private LinearLayout authCard;
+    private Button btnAuthA11y;
+    private Button btnAuthNotif;
+    private ScrollView diagScroll;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -144,6 +148,31 @@ public class MainActivity extends Activity {
         pillRow.addView(pillNotif, pillLp);
         header.addView(pillRow);
 
+        // 授权入口小按钮：授权卡智能隐藏后，仍可从头卡继续操作授权（关掉再开/排查）
+        LinearLayout authEntryRow = new LinearLayout(this);
+        authEntryRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams authEntryLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        authEntryLp.topMargin = dp(10);
+        Button entryA11y = headerGlassButton("无障碍设置", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            }
+        });
+        Button entryNotif = headerGlassButton("通知设置", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            }
+        });
+        authEntryRow.addView(entryA11y, new LinearLayout.LayoutParams(
+                0, dp(44), 1f));
+        LinearLayout.LayoutParams entryLp2 = new LinearLayout.LayoutParams(0, dp(44), 1f);
+        entryLp2.leftMargin = dp(8);
+        authEntryRow.addView(entryNotif, entryLp2);
+        header.addView(authEntryRow, authEntryLp);
+
         // 总开关大行（半透明白底，内圆角 24-20≈16 同心）
         LinearLayout masterRow = new LinearLayout(this);
         masterRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -172,21 +201,23 @@ public class MainActivity extends Activity {
         root.addView(header);
 
         // ============ 授权卡 ============
-        LinearLayout authCard = card();
+        authCard = card();
         authCard.addView(sectionTitle("授权"));
-        authCard.addView(primaryButton("去开启无障碍服务（必需）", new View.OnClickListener() {
+        btnAuthA11y = primaryButton("去开启无障碍服务（必需）", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
             }
-        }));
-        authCard.addView(secondaryButton("去开启通知使用权（可选，通知跳转）",
+        });
+        authCard.addView(btnAuthA11y);
+        btnAuthNotif = secondaryButton("去开启通知使用权（可选，通知跳转）",
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
                     }
-                }));
+                });
+        authCard.addView(btnAuthNotif);
         root.addView(authCard);
 
         // ============ 功能开关卡 ============
@@ -344,19 +375,54 @@ public class MainActivity extends Activity {
         diagView.setTypeface(Typeface.MONOSPACE);
         diagView.setLineSpacing(0, 1.35f);
         diagView.setPadding(dp(14), dp(12), dp(14), dp(12));
-        diagView.setBackground(new GlassDrawable(dp(16),
+        // 固定高度约 190dp 的内嵌滚动框：日志再长也不撑高页面，最新在底部
+        diagScroll = new ScrollView(this);
+        diagScroll.setBackground(new GlassDrawable(dp(16),
                 cInset, Color.argb(dark ? 70 : 80, 255, 246, 232),
                 dark ? Color.argb(60, 255, 230, 200) : Color.argb(170, 255, 255, 255)));
+        diagScroll.setClipToPadding(true);
+        diagScroll.addView(diagView, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        // 嵌套滚动：手指在诊断框内时不让外层页面抢触摸
+        diagScroll.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent event) {
+                v.getParent().requestDisallowInterceptTouchEvent(true);
+                return false;
+            }
+        });
         LinearLayout.LayoutParams diagLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(190));
         diagLp.topMargin = dp(6);
-        diagCard.addView(diagView, diagLp);
-        diagCard.addView(secondaryButton("刷新诊断", new View.OnClickListener() {
+        diagCard.addView(diagScroll, diagLp);
+        LinearLayout diagBtnRow = new LinearLayout(this);
+        diagBtnRow.setOrientation(LinearLayout.HORIZONTAL);
+        Button btnRefreshDiag = secondaryButton("刷新诊断", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 refreshStatus();
             }
-        }));
+        });
+        Button btnClearDiag = secondaryButton("清空诊断", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                // 只清诊断历史，不清计数与设置
+                Prefs.get(MainActivity.this).edit()
+                        .remove("diag_history")
+                        .remove("diag_last_reason")
+                        .remove("diag_last_scan_at")
+                        .remove("diag_last_event_at")
+                        .apply();
+                refreshStatus();
+            }
+        });
+        diagBtnRow.addView(btnRefreshDiag, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        clearLp.leftMargin = dp(8);
+        diagBtnRow.addView(btnClearDiag, clearLp);
+        diagCard.addView(diagBtnRow);
         root.addView(diagCard);
 
         // ============ 风险提示卡 ============
@@ -414,6 +480,20 @@ public class MainActivity extends Activity {
         if (pillNotif != null) {
             setPill(pillNotif, "通知 " + (notif ? "已开启 ✓" : "未开启（可选）"), notif);
         }
+        // 授权卡智能隐藏：都开整卡隐藏；只缺一项只显示缺的那项；无障碍未开整卡显示
+        if (authCard != null) {
+            if (a11y && notif) {
+                authCard.setVisibility(View.GONE);
+            } else {
+                authCard.setVisibility(View.VISIBLE);
+                if (btnAuthA11y != null) {
+                    btnAuthA11y.setVisibility(a11y ? View.GONE : View.VISIBLE);
+                }
+                if (btnAuthNotif != null) {
+                    btnAuthNotif.setVisibility(notif ? View.GONE : View.VISIBLE);
+                }
+            }
+        }
         SharedPreferences prefs = Prefs.get(this);
         if (countClickedView != null) {
             countClickedView.setText(String.valueOf(prefs.getInt("count_clicked", 0)));
@@ -433,7 +513,7 @@ public class MainActivity extends Activity {
             sb.append("\n最近扫描记录（旧→新）：");
             String history = prefs.getString("diag_history", "");
             if (history == null || history.isEmpty()) {
-                sb.append("\n暂无记录");
+                sb.append("\n暂无诊断记录（清空后或还没扫描过，新的扫描会重新记录）");
             } else {
                 for (String line : history.split("\n")) {
                     String[] f = line.split("\\|", -1);
@@ -456,6 +536,14 @@ public class MainActivity extends Activity {
                 }
             }
             diagView.setText(sb.toString());
+            if (diagScroll != null) {
+                diagScroll.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        diagScroll.fullScroll(View.FOCUS_DOWN);
+                    }
+                });
+            }
         }
     }
 
@@ -630,6 +718,29 @@ public class MainActivity extends Activity {
         lab.setGravity(Gravity.CENTER);
         block.addView(lab);
         return block;
+    }
+
+    /** 头卡上的小玻璃胶囊按钮（授权入口），热区 44dp。 */
+    private Button headerGlassButton(String s, View.OnClickListener listener) {
+        Button b = new Button(this);
+        b.setText(s);
+        b.setTextSize(14);
+        b.setAllCaps(false);
+        b.setTextColor(Color.WHITE);
+        b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        b.setMinHeight(dp(44));
+        b.setStateListAnimator(null);
+        b.setPadding(dp(8), 0, dp(8), 0);
+        Drawable shape = new GlassDrawable(dp(999),
+                Color.argb(80, 255, 255, 255), Color.argb(44, 255, 255, 255),
+                Color.argb(190, 255, 255, 255));
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(dp(999));
+        b.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(Color.argb(80, 255, 255, 255)), shape, mask));
+        b.setOnClickListener(listener);
+        return b;
     }
 
     /** 玻璃按钮底 + ripple 按压反馈（物理手感），热区 ≥52dp。 */
