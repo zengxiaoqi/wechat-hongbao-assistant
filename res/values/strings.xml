@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">微信红包助手</string>
+    <string name="accessibility_label">微信红包助手（仅微信）</string>
+    <string name="accessibility_description">仅监听微信（com.tencent.mm）窗口，识别红包卡片并模拟点击拆开。不联网，不保存聊天内容。</string>
+    <string name="notification_label">微信红包助手通知跳转（可选）</string>
+</resources>
