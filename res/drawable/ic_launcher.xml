@@ -24,22 +24,47 @@
         android:strokeWidth="1.2"
         android:fillColor="#00000000"
         android:pathData="M54,62 m-13.5,0 a13.5,13.5 0 1,0 27,0 a13.5,13.5 0 1,0 -27,0" />
+    <!-- “開”字完整笔画：门框 + 内含开，字框约占金圆直径 56%，居中于金圆 -->
     <path
         android:strokeColor="#6D4C2F"
-        android:strokeWidth="2.6"
+        android:strokeWidth="2.1"
         android:strokeLineCap="round"
+        android:strokeLineJoin="round"
         android:fillColor="#00000000"
-        android:pathData="M45.5,56.5 H62.5" />
+        android:pathData="M45,53.5 H63" />
     <path
         android:strokeColor="#6D4C2F"
-        android:strokeWidth="2.6"
+        android:strokeWidth="2.1"
         android:strokeLineCap="round"
+        android:strokeLineJoin="round"
         android:fillColor="#00000000"
-        android:pathData="M54,56.5 L47,69.5" />
+        android:pathData="M46.5,53.5 V70.5" />
     <path
         android:strokeColor="#6D4C2F"
-        android:strokeWidth="2.6"
+        android:strokeWidth="2.1"
         android:strokeLineCap="round"
+        android:strokeLineJoin="round"
         android:fillColor="#00000000"
-        android:pathData="M54,56.5 V70.5 M54,70.5 L58,67.5" />
+        android:pathData="M61.5,53.5 V69.2 L59.2,67.3" />
+    <path
+        android:strokeColor="#6D4C2F"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M49.5,59.5 H58.5" />
+    <path
+        android:strokeColor="#6D4C2F"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M54,59.5 L49.8,68.3" />
+    <path
+        android:strokeColor="#6D4C2F"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M54,59.5 V68 L56.7,65.9" />
 </vector>
